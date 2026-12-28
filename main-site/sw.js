@@ -1,12 +1,12 @@
-const CACHE = "template-offline-v1";
+const CACHE = "queens-offline-v1";
 
 const ASSETS = [
   "/",
   "/index.html",
   "/style.css",
   "/script.js",
-  "/templateicon1-192.png",
-  "/templateicon1-512.png",
+  "/QNS-192.png",
+  "/QNS-512.png",
   "/favicon.ico",
   "/manifest.json"
 ];
