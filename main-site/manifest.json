@@ -1,6 +1,6 @@
 {
-    "name": "Queens Game by UwU Apps",
-    "short_name": "Queens Game",
+    "name": "uwuQueens by UwU Apps",
+    "short_name": "uwuQueens",
     "description": "Place one crown in every row, column and colour, with none touching.",
     "icons": [{
             "src": "QNS-192.png",

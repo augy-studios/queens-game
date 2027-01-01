@@ -1,4 +1,4 @@
-# Queens Game
+# uwuQueens
 
 Place one crown in every row, column and colour, with none touching. Three
 difficulties, each an endless run of levels. Every board has one answer that

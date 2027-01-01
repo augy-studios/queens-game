@@ -46,7 +46,7 @@ async function shareReplay() {
       savedLink = link;
     }
   }
-  const message = await shareLink("Queens replay", link);
+  const message = await shareLink("uwuQueens replay", link);
   if (replay === replayToShare) {
     showMessage("shareMessage", message);
   }

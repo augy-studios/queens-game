@@ -1,4 +1,4 @@
-# The Queens Game site
+# The uwuQueens site
 
 Plain HTML, CSS and JavaScript modules. Vercel serves this folder as it is and
 runs the files in `api/` as server functions.

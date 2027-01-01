@@ -418,6 +418,16 @@
   #gameView .button { padding: 8px 10px; }
 }
 
+/* The name is one word and cannot wrap, so the picture makes room for it. */
+@media (max-width: 340px) {
+  .brand-icon { display: none; }
+  .brand { padding-left: 6px; }
+}
+@media (max-width: 300px) {
+  .brand { padding-left: 2px; }
+  .brand-name { font-size: 0.85rem; }
+}
+
 /* A phone on its side: the top bar scrolls away to leave room for the board. */
 @media (max-height: 480px) {
   .topbar { position: static; }

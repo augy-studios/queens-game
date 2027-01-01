@@ -127,7 +127,7 @@ export function startParty() {
     joinParty(getElement("joinCode").value);
   });
   getElement("shareInviteButton").addEventListener("click", async () => {
-    showMessage("partyMessage", await shareLink("Queens party", getInviteLink()));
+    showMessage("partyMessage", await shareLink("uwuQueens party", getInviteLink()));
   });
   getElement("newCodeButton").addEventListener("click", askForNewCode);
   getElement("startPartyButton").addEventListener("click", startMatch);

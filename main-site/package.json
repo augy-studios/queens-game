@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Queens Game: the site and its API, deployed on Vercel.",
+  "description": "uwuQueens: the site and its API, deployed on Vercel.",
   "engines": {
     "node": ">=20"
   }
