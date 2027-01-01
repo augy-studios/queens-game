@@ -3,6 +3,7 @@
 
 import { loadReplay } from "./api.js";
 import { startGameScreen } from "./game-screen.js";
+import { startHomeDemo } from "./home-demo.js";
 import { drawIcons } from "./icons.js";
 import { openLeaderboard, startLeaderboard } from "./leaderboard.js";
 import { joinPartyFromLink, leaveParty, openParty, startParty } from "./party.js";
@@ -15,9 +16,20 @@ import { playActions } from "./game-state.js";
 import { startSettings, startThemeDialog } from "./settings.js";
 import { startReplaySharing } from "./share-replay.js";
 import { describeLevel, goHome, leaveSoloGame, startSoloGame } from "./solo-game.js";
+import { readText, saveText } from "./storage.js";
 import { startTheme } from "./theme.js";
-import { formatNumber, formatTime, getElement, getVisitNumber, openModal, showMessage, startModals } from "./ui.js";
+import {
+  formatNumber,
+  formatTime,
+  getCurrentView,
+  getElement,
+  getVisitNumber,
+  openModal,
+  showMessage,
+  startModals,
+} from "./ui.js";
 
+const HELP_SEEN_KEY = "uwuqueens.helpSeen";
 const KIND_NAMES = { solo: "Solo", race: "Race", coop: "Co-op" };
 
 // Goes to the start screen, leaving whatever was open.
@@ -77,6 +89,7 @@ async function openSharedReplay(getReplay) {
     replay,
     playAgainLabel: "Play",
     whenPlayingAgain: openHome,
+    isSharedReplay: true,
   });
   revealResult();
 }
@@ -98,12 +111,23 @@ function openAddress() {
     const code = new URLSearchParams(search).get("id");
     clearAddress();
     joinPartyFromLink(code);
+  } else if (readText(HELP_SEEN_KEY) === null && getCurrentView() === "homeView") {
+    openHelp();
   }
 }
 
-// Wires up the top bar.
+// Shows how to play. It opens by itself on the first visit, but not over
+// something that a link opened.
+function openHelp() {
+  saveText(HELP_SEEN_KEY, "yes");
+  openModal("helpModal");
+}
+
+// Wires up the top bar and the other ways to get about.
 function startTopBar() {
   getElement("homeButton").addEventListener("click", openHome);
+  getElement("resultHomeButton").addEventListener("click", openHome);
+  getElement("helpButton").addEventListener("click", openHelp);
   getElement("leaderboardButton").addEventListener("click", openLeaderboard);
   getElement("settingsButton").addEventListener("click", () => {
     openModal("settingsModal");
@@ -126,6 +150,7 @@ startThemeDialog();
 startLeaderboard();
 startTopBar();
 startSoloGame();
+startHomeDemo();
 startParty();
 startQueue();
 openAddress();

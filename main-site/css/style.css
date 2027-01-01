@@ -169,6 +169,7 @@
 
 /* The game screen */
 #gameView { gap: 10px; padding: 12px; }
+.game-column { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .game-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .chip {
   padding: 5px 11px;
@@ -190,6 +191,59 @@
   text-wrap: balance;
   color: var(--muted-strong);
 }
+.tap-guide { flex-direction: column; gap: 4px; }
+.tap-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; }
+
+/* What each tap on a square does, as a row of little squares. */
+.tap-steps { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
+.tap-steps [data-icon] svg { width: 14px; height: 14px; }
+.tap-step {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--board-outline);
+  border-radius: 6px;
+  background: var(--board-colour-0);
+  color: var(--board-mark);
+}
+.tap-step svg { display: block; width: 100%; height: 100%; }
+.tap-steps.large .tap-step { width: 44px; height: 44px; border-radius: 9px; }
+.tap-steps.large [data-icon] svg { width: 20px; height: 20px; }
+
+/* How to play */
+.modal:focus { outline: none; }
+/* A phone or tablet has no keys to explain. */
+@media (hover: none) and (pointer: coarse) {
+  .help-keys { display: none; }
+}
+.help-list { display: flex; flex-direction: column; gap: 6px; padding-left: 1.2em; line-height: 1.4; }
+.help-taps { display: flex; flex-direction: column; gap: 8px; text-align: center; line-height: 1.4; }
+
+/* The board on the start screen that solves itself. home-demo.js moves the
+   fingertip by setting --finger-left and --finger-top. */
+.home-demo { display: flex; flex-direction: column; gap: 8px; }
+.demo-caption { font-size: 0.95rem; min-height: 1.45em; text-align: center; color: var(--brand-ink); }
+.demo-finger {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--square-size);
+  height: var(--square-size);
+  transform: translate(calc(var(--finger-left) * var(--square-size)), calc(var(--finger-top) * var(--square-size)));
+  transition: transform 0.45s ease;
+  pointer-events: none;
+}
+.demo-finger::after {
+  content: "";
+  position: absolute;
+  /* In the corner, so that the mark it makes can be seen. */
+  inset: 56% -4% -4% 56%;
+  border: 3px solid var(--board-outline);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--board-mark) 75%, transparent);
+  opacity: 0.9;
+  transition: scale 0.12s ease;
+}
+.demo-finger.is-pressing::after { scale: 0.6; }
 
 /* The board. board-view.js sets --square-size in whole pixels. */
 .board-holder { display: flex; justify-content: center; }
@@ -206,6 +260,8 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  /* Without this a phone flashes blue over the whole board at every tap. */
+  -webkit-tap-highlight-color: transparent;
 }
 .board.can-play { cursor: pointer; }
 .board-row { display: contents; }
@@ -272,11 +328,12 @@
 .board-lines path { fill: none; vector-effect: non-scaling-stroke; }
 
 /* Marks draw themselves in when they appear. The second stroke of an X follows
-   the first, and a crown is outlined before it is filled. */
+   the first, and a crown is outlined before it is filled. board-view.js sets
+   --drawing-delay, which makes the X's of a new crown run out from it. */
 .square[data-mark="cross"] .cross path,
-.square[data-mark="ruled-out"] .cross path { animation: draw-stroke 0.22s ease-out backwards; }
-.square .cross path:last-child { animation-delay: 0.1s; }
-.square[data-mark="crown"] .crown { animation: draw-crown 0.4s ease-out backwards; }
+.square[data-mark="ruled-out"] .cross path { animation: draw-stroke 0.22s ease-out var(--drawing-delay, 0ms) backwards; }
+.square[data-mark] .cross path:last-child { animation-delay: calc(var(--drawing-delay, 0ms) + 0.1s); }
+.square[data-mark="crown"] .crown { animation: draw-crown 0.3s ease-out backwards; }
 @keyframes draw-stroke {
   from { stroke-dasharray: 1; stroke-dashoffset: 1; }
   to { stroke-dasharray: 1; stroke-dashoffset: 0; }
@@ -287,7 +344,7 @@
   to { stroke-dasharray: 1; stroke-dashoffset: 0; fill-opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .square .cross path:last-child { animation-delay: 0s; }
+  .square[data-mark] .cross path { animation-delay: 0s !important; }
 }
 
 /* Replay controls */
@@ -305,8 +362,26 @@
   width: 100%;
   max-width: 420px;
   margin: 4px auto 0;
-  padding-top: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+}
+/* A replay from a link comes before its result. */
+.shows-replay-first .result {
+  order: 1;
+  padding: 14px 0 0;
   border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-bottom: none;
+}
+/* With room for both, the result and the replay stand side by side. */
+@media (min-width: 860px) {
+  #gameView:has(.result:not([hidden])) {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+  }
+  #gameView.shows-replay-first:has(.result:not([hidden])) { grid-template-columns: minmax(0, 1fr) 340px; }
+  #gameView .result { padding: 14px 0 0 8px; border: none; }
 }
 .result h3,
 .result-score,
@@ -436,15 +511,24 @@
 @media (max-width: 340px) {
   .brand-icon { display: none; }
   .brand { padding-left: 6px; }
+  .demo-caption { font-size: 0.88rem; }
 }
 @media (max-width: 300px) {
   .brand { padding-left: 2px; }
   .brand-name { font-size: 0.85rem; }
 }
 
+/* A short phone: the rules are left to the demo and the help dialog, so that
+   the play button is on screen. */
+@media (max-height: 620px) and (max-width: 480px) {
+  .home-rules { display: none; }
+}
+
 /* A phone on its side: the top bar scrolls away to leave room for the board. */
 @media (max-height: 480px) {
   .topbar { position: static; }
+  .tap-guide { flex-direction: row; gap: 8px; }
+  .game-note { min-height: 2em; }
 }
 
 /* Windows high contrast mode replaces backgrounds, so ask it to leave the

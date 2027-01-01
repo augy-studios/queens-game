@@ -1,5 +1,5 @@
-// The panel under the board when a game is over: the score, the seed to copy
-// and what to do next.
+// The panel above the board when a game is over: the score, what to do next and
+// the seed to copy.
 
 import { copyText, getElement } from "./ui.js";
 import { setReplayToShare } from "./share-replay.js";
@@ -13,8 +13,20 @@ let onPlayAgain = null;
 
 // Fills in a finished game's result, which revealResult then shows, so that the
 // replay can open at the same moment. `playAgainLabel` is empty when there is
-// nothing to play next, as for a guest in a party.
-export function fillResult({ title, scoreText, detailText, replay, playAgainLabel, whenPlayingAgain }) {
+// nothing to play next, as for a guest in a party. A replay from a link comes
+// before its result, because the replay is what the link was opened for.
+export function fillResult({
+  title,
+  scoreText,
+  detailText,
+  replay,
+  playAgainLabel,
+  whenPlayingAgain,
+  isSharedReplay = false,
+}) {
+  getElement("gameView").classList.toggle("shows-replay-first", isSharedReplay);
+  // The play button of a shared replay already goes to the start screen.
+  getElement("resultHomeButton").hidden = isSharedReplay;
   getElement("resultTitle").textContent = title;
   getElement("resultScore").textContent = scoreText;
   getElement("resultDetails").textContent = detailText;
@@ -34,6 +46,7 @@ export function fillResult({ title, scoreText, detailText, replay, playAgainLabe
 // Shows the result that was filled in.
 export function revealResult() {
   getElement("resultPanel").hidden = false;
+  window.scrollTo(0, 0);
   // Moving the focus here makes a screen reader read the result out.
   getElement("resultTitle").focus({ preventScroll: true });
 }

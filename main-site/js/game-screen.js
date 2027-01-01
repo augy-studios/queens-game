@@ -5,11 +5,12 @@ import { BoardView } from "./board-view.js";
 import { getSettings } from "./settings.js";
 import { askToConfirm, formatNumber, formatTime, getElement, getVisitNumber, showView } from "./ui.js";
 
-export const RULES_NOTE = "Tap for an X, tap again for a crown. Drag to draw X's.";
+// Shown as the picture in tapGuide, and read out by a screen reader.
+export const RULES_NOTE = "Keep tapping a square for an X, then a crown, then empty again. Drag to draw X's.";
 
 const CLOCK_UPDATE_MILLISECONDS = 250;
-// Long enough to see the last crown drawn and the board complete.
-const FINISHED_BOARD_MILLISECONDS = 600;
+// Long enough to see the last crown drawn and its X's run out from it.
+const FINISHED_BOARD_MILLISECONDS = 900;
 
 let boardView = null;
 // What the current game does when the player acts: { onAction, onLeave }.
@@ -64,6 +65,7 @@ export function openGame({ kindText, puzzle, leaveLabel, onAction, onLeave }) {
   getElement("playActions").hidden = false;
   getElement("leaveGameButton").disabled = false;
   showView("gameView");
+  boardView.setScrolledTo(false);
   boardView.setPuzzle(puzzle);
   showClock(0);
 }
@@ -81,6 +83,7 @@ export function openReplayBoard({ kindText, puzzle }) {
   }
   showView("gameView");
   boardView.setCanPlay(false);
+  boardView.setScrolledTo(true);
   boardView.setPuzzle(puzzle);
 }
 
@@ -96,9 +99,12 @@ export function showBoard(state, score, { mistakeSquares = [], note = null, canU
   }
 }
 
-// Writes the line above the board.
+// Writes the line above the board. The rules are shown as a picture instead.
 export function showNote(text) {
   const note = getElement("gameNote");
+  const isRules = text === RULES_NOTE;
+  getElement("tapGuide").hidden = !isRules;
+  note.classList.toggle("visually-hidden", isRules);
   // Writing the same words again would make a screen reader repeat them.
   if (note.textContent !== text) {
     note.textContent = text;

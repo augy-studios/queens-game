@@ -330,6 +330,7 @@ async function finishGame() {
     openReplay(readReplay(replay), describeLevel(seed));
   } else {
     getElement("playActions").hidden = true;
+    showNote("No moves were made.");
   }
   revealResult();
 }
@@ -343,7 +344,10 @@ function fillLevelResult(details, seed, state, score, duration, replay) {
   if (!state.isSolved) {
     title = `${describeLevel(seed)} not solved`;
     scoreText = "";
-    detailText = "The replay shows where it went wrong.";
+    detailText = "";
+    if (state.actions.length > 0) {
+      detailText = "The replay shows where it went wrong.";
+    }
     playAgainLabel = "Try again";
   }
   if (details.isPasted) {

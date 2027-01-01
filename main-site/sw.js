@@ -4,7 +4,7 @@
 // Change the version whenever any file in the list changes, or players keep the
 // old ones.
 
-const VERSION = "v6";
+const VERSION = "v7";
 const CACHE_NAME = `queens-offline-${VERSION}`;
 
 const PAGE = "/";
@@ -28,6 +28,7 @@ const FILES = [
   "/js/glass-blobs.js",
   "/js/glass-page.js",
   "/js/glass.js",
+  "/js/home-demo.js",
   "/js/icons.js",
   "/js/leaderboard.js",
   "/js/levels.js",

@@ -87,6 +87,18 @@
 </head>
 
 <body>
+    <!-- The marks on the board, for the pictures that explain them -->
+    <svg class="visually-hidden" aria-hidden="true">
+        <symbol id="crossDrawing" viewBox="0 0 100 100">
+            <path d="M32 32 68 68M68 32 32 68" fill="none" stroke="currentColor" stroke-width="11"
+                stroke-linecap="round" />
+        </symbol>
+        <symbol id="crownDrawing" viewBox="0 0 100 100">
+            <path d="M29 70 23 39 37.5 51 50 28 62.5 51 77 39 71 70Z" fill="currentColor" stroke="currentColor"
+                stroke-width="5" stroke-linejoin="round" />
+        </symbol>
+    </svg>
+
     <div class="page">
         <header class="topbar glass">
             <button id="homeButton" class="brand" type="button" aria-label="uwuQueens, back to the start">
@@ -107,9 +119,13 @@
 
         <!-- Start screen -->
         <main id="homeView" class="card">
-            <span class="card-icon" data-icon="crown"></span>
+            <!-- A board that solves itself, to show how to play -->
+            <div class="home-demo" aria-hidden="true">
+                <div id="demoBoard" class="board-holder"></div>
+                <p id="demoCaption" class="demo-caption"></p>
+            </div>
             <h2>One crown each</h2>
-            <p>Put one crown in every row, column and colour. No two may touch, not even at a corner.</p>
+            <p class="home-rules">Put one crown in every row, column and colour. No two may touch, not even at a corner.</p>
 
             <div class="field-group">
                 <p class="field-label" id="difficultyLabel">Difficulty</p>
@@ -124,9 +140,14 @@
             <button id="resumeButton" class="button quiet" type="button" hidden>
                 <span data-icon="clock"></span><span id="resumeLabel">Carry on</span>
             </button>
-            <button id="partyButton" class="button quiet" type="button">
-                <span data-icon="people"></span>Play together
-            </button>
+            <div class="button-row">
+                <button id="partyButton" class="button quiet" type="button">
+                    <span data-icon="people"></span>Play together
+                </button>
+                <button id="helpButton" class="button quiet" type="button">
+                    <span data-icon="help"></span>How to play
+                </button>
+            </div>
 
             <form id="seedForm" class="field-group" autocomplete="off">
                 <label class="field-label" for="seedInput">Have a seed?</label>
@@ -143,45 +164,6 @@
         <!-- The board. Solo games, party games and replays all use this screen. -->
         <main id="gameView" class="card" hidden>
             <h2 class="visually-hidden">Queens board</h2>
-
-            <div class="game-facts">
-                <span id="gameKind" class="chip"></span>
-                <span id="gameClock" class="chip clock"></span>
-                <span class="chip"><span id="gameScore">0</span> points</span>
-            </div>
-            <div id="replayPlayers" class="mode-toggle replay-players" role="group" aria-label="Whose board"
-                hidden></div>
-            <p id="gameNote" class="game-note" aria-live="polite"></p>
-
-            <div id="boardHolder" class="board-holder"></div>
-
-            <div id="playActions" class="button-row">
-                <button id="undoButton" class="button quiet" type="button"><span data-icon="undo"></span>Undo</button>
-                <button id="hintButton" class="button quiet" type="button"><span
-                        data-icon="lightbulb"></span><span>Hint</span></button>
-                <button id="leaveGameButton" class="button quiet" type="button"><span
-                        data-icon="flag"></span><span id="leaveGameLabel">Give up</span></button>
-            </div>
-
-            <!-- Replay controls, shown when a game is over -->
-            <section id="replayPanel" class="replay" aria-label="Replay" hidden>
-                <input id="replayPosition" class="replay-position" type="range" min="0" max="0" step="1" value="0"
-                    aria-label="Replay position">
-                <div class="replay-steps">
-                    <button id="replayBackButton" class="icon-btn" type="button" aria-label="Back a step"><span
-                            data-icon="stepBack"></span></button>
-                    <button id="replayPlayButton" class="icon-btn play" type="button" aria-label="Pause replay"><span
-                            data-icon="pause"></span></button>
-                    <button id="replayForwardButton" class="icon-btn" type="button" aria-label="Forward a step"><span
-                            data-icon="stepForward"></span></button>
-                </div>
-                <div id="replaySpeed" class="mode-toggle four-wide" role="group" aria-label="Replay speed">
-                    <button class="mode-btn" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
-                    <button class="mode-btn" type="button" data-speed="1" aria-pressed="false">1×</button>
-                    <button class="mode-btn" type="button" data-speed="2" aria-pressed="false">2×</button>
-                    <button class="mode-btn" type="button" data-speed="4" aria-pressed="false">4×</button>
-                </div>
-            </section>
 
             <!-- Result of a finished game -->
             <section id="resultPanel" class="result" aria-labelledby="resultTitle" hidden>
@@ -200,23 +182,79 @@
                 </form>
                 <p id="submitMessage" class="form-message" role="status" aria-live="polite"></p>
 
-                <button id="copySeedButton" class="button quiet seed-button" type="button">
-                    <span data-icon="copy"></span>Seed <span id="resultSeed"></span>
-                </button>
+                <button id="playAgainButton" class="button primary large" type="button"><span
+                        data-icon="play"></span><span id="playAgainLabel">Play again</span></button>
                 <div class="button-row">
-                    <button id="playAgainButton" class="button primary" type="button"><span
-                            data-icon="refresh"></span><span id="playAgainLabel">Play again</span></button>
+                    <button id="resultHomeButton" class="button quiet" type="button"><span
+                            data-icon="home"></span>Home</button>
                     <button id="shareReplayButton" class="button quiet" type="button"><span
                             data-icon="share"></span>Share replay</button>
                 </div>
+                <button id="copySeedButton" class="button quiet seed-button" type="button">
+                    <span data-icon="copy"></span>Seed <span id="resultSeed"></span>
+                </button>
                 <p id="shareMessage" class="form-message" role="status" aria-live="polite"></p>
             </section>
 
-            <!-- Live standings in a party game -->
-            <section id="liveStandings" class="field-group" aria-label="Players" hidden>
-                <ol id="liveStandingsList" class="player-list"></ol>
-                <p id="partyConnectionNote" class="form-message" role="status" aria-live="polite"></p>
-            </section>
+            <div class="game-column">
+                <div class="game-facts">
+                    <span id="gameKind" class="chip"></span>
+                    <span id="gameClock" class="chip clock"></span>
+                    <span class="chip"><span id="gameScore">0</span> points</span>
+                </div>
+                <div id="replayPlayers" class="mode-toggle replay-players" role="group" aria-label="Whose board"
+                    hidden></div>
+                <p id="gameNote" class="game-note" aria-live="polite"></p>
+                <div id="tapGuide" class="game-note tap-guide" aria-hidden="true" hidden>
+                    <span class="tap-line">Keep tapping a square
+                        <span class="tap-steps">
+                            <span class="tap-step"></span><span data-icon="stepForward"></span>
+                            <span class="tap-step"><svg viewBox="0 0 100 100"><use href="#crossDrawing"></use></svg></span><span
+                                data-icon="stepForward"></span>
+                            <span class="tap-step"><svg viewBox="0 0 100 100"><use href="#crownDrawing"></use></svg></span><span
+                                data-icon="stepForward"></span>
+                            <span class="tap-step"></span>
+                        </span>
+                    </span>
+                    <span>or drag to draw X's</span>
+                </div>
+
+                <div id="boardHolder" class="board-holder"></div>
+
+                <div id="playActions" class="button-row">
+                    <button id="undoButton" class="button quiet" type="button"><span data-icon="undo"></span>Undo</button>
+                    <button id="hintButton" class="button quiet" type="button"><span
+                            data-icon="lightbulb"></span><span>Hint</span></button>
+                    <button id="leaveGameButton" class="button quiet" type="button"><span
+                            data-icon="flag"></span><span id="leaveGameLabel">Give up</span></button>
+                </div>
+
+                <!-- Replay controls, shown when a game is over -->
+                <section id="replayPanel" class="replay" aria-label="Replay" hidden>
+                    <input id="replayPosition" class="replay-position" type="range" min="0" max="0" step="1" value="0"
+                        aria-label="Replay position">
+                    <div class="replay-steps">
+                        <button id="replayBackButton" class="icon-btn" type="button" aria-label="Back a step"><span
+                                data-icon="stepBack"></span></button>
+                        <button id="replayPlayButton" class="icon-btn play" type="button" aria-label="Pause replay"><span
+                                data-icon="pause"></span></button>
+                        <button id="replayForwardButton" class="icon-btn" type="button" aria-label="Forward a step"><span
+                                data-icon="stepForward"></span></button>
+                    </div>
+                    <div id="replaySpeed" class="mode-toggle four-wide" role="group" aria-label="Replay speed">
+                        <button class="mode-btn" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+                        <button class="mode-btn" type="button" data-speed="1" aria-pressed="false">1×</button>
+                        <button class="mode-btn" type="button" data-speed="2" aria-pressed="false">2×</button>
+                        <button class="mode-btn" type="button" data-speed="4" aria-pressed="false">4×</button>
+                    </div>
+                </section>
+
+                <!-- Live standings in a party game -->
+                <section id="liveStandings" class="field-group" aria-label="Players" hidden>
+                    <ol id="liveStandingsList" class="player-list"></ol>
+                    <p id="partyConnectionNote" class="form-message" role="status" aria-live="polite"></p>
+                </section>
+            </div>
         </main>
 
         <!-- Setting up a party game -->
@@ -375,6 +413,41 @@
                 <button class="mode-btn" type="button" data-glass-quality="low" aria-pressed="false">Low</button>
             </div>
             <p class="mode-note">High is liquid glass. Low is plain frosted glass, for a slower device.</p>
+        </div>
+    </div>
+
+    <!-- How to play -->
+    <div class="modal-backdrop hidden" id="helpModal">
+        <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+            <div class="modal-head">
+                <h2 id="helpTitle">How to play</h2>
+                <button class="icon-btn small" type="button" data-close-modal aria-label="Close"><span
+                        data-icon="close"></span></button>
+            </div>
+            <ul class="help-list">
+                <li>Put one crown in every row, every column and every colour.</li>
+                <li>No two crowns may touch, not even at a corner.</li>
+            </ul>
+            <div class="help-taps">
+                <p>Keep tapping the same square to change it:</p>
+                <span class="tap-steps large" aria-hidden="true">
+                    <span class="tap-step"></span><span data-icon="stepForward"></span>
+                    <span class="tap-step"><svg viewBox="0 0 100 100"><use href="#crossDrawing"></use></svg></span><span
+                        data-icon="stepForward"></span>
+                    <span class="tap-step"><svg viewBox="0 0 100 100"><use href="#crownDrawing"></use></svg></span><span
+                        data-icon="stepForward"></span>
+                    <span class="tap-step"></span>
+                </span>
+                <p>One tap for an X, two for a crown, three to clear it.</p>
+            </div>
+            <ul class="help-list">
+                <li>An X is your note that no crown goes there. A crown fills in its own X's.</li>
+                <li>Drag to draw X's, or drag from an X to rub them out.</li>
+                <li>Undo as often as you like. A hint takes a quarter off the score.</li>
+            </ul>
+            <p class="modal-section-label help-keys">Keys</p>
+            <p class="mode-note help-keys">Arrows to move, Space to tap, Backspace to undo and H for a hint.</p>
+            <button class="button primary" type="button" data-close-modal>Got it</button>
         </div>
     </div>
 

@@ -7,6 +7,8 @@ runs the files in `api/` as server functions.
 
 - Tap a square for an X, tap it again for a crown, and once more to clear it.
 - A crown marks the squares it rules out by itself.
+- The board on the start screen shows this by solving itself, and How to play
+  opens on the first visit.
 - Drag to draw X's, or drag from an X to rub them out.
 - Crowns that clash turn red.
 - Undo has no limit. A hint takes off what is wrong, or points at a square.
@@ -75,6 +77,7 @@ offline are the easiest to fake, which is why they earn less.
 | `js/puzzle.js`, `seed.js`, `levels.js` | Making puzzles. |
 | `js/game-state.js` | One board and what each move does to it. |
 | `js/score.js` | Scores. |
+| `js/home-demo.js` | The board on the start screen that solves itself. |
 | `js/solo-game.js`, `progress.js` | Solo levels from start to result. |
 | `js/game-screen.js`, `board-view.js`, `result-panel.js` | The game screen. |
 | `js/replay-format.js`, `replay-player.js`, `share-replay.js` | Replays. |

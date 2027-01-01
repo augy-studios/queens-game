@@ -15,6 +15,14 @@ const LARGEST_SQUARE_PIXELS = 76;
 // Room kept under the board for the buttons.
 const SPACE_UNDER_BOARD_PIXELS = 76;
 const BOARD_BORDER_PIXELS = 6;
+// The top bar, and the replay controls under a board that is scrolled to.
+const SPACE_AROUND_SCROLLED_BOARD_PIXELS = 240;
+// How much of the window's height a board that only shows something may take.
+const DEMO_SHARE_OF_HEIGHT = 0.26;
+// A new crown draws itself first. Then its X's spread out from it, each waiting
+// this much longer for every square further away.
+const CROWN_DRAWING_MILLISECONDS = 300;
+const WAVE_MILLISECONDS_PER_SQUARE = 50;
 
 // The two strokes of an X, in the order they are drawn.
 const CROSS_STROKES = ["M32 32 68 68", "M68 32 32 68"];
@@ -32,17 +40,25 @@ function createSvgElement(name, attributes) {
   return element;
 }
 
+// Whether a square already shows an X, of either kind.
+function isCrossDrawn(square) {
+  return square.dataset.mark === "cross" || square.dataset.mark === "ruled-out";
+}
+
 // The board on the page: draws the squares and turns taps, drags and keys into
 // actions. It knows nothing about scores or who is playing.
 export class BoardView {
   // `onAction` is called with { kind, square } for a tap, { kind, squares, mark }
-  // for a drag, and { kind } for the undo and hint keys.
+  // for a drag, and { kind } for the undo and hint keys. It is null for a board
+  // that can only be looked at, such as the one on the start screen.
   constructor(holder, onAction) {
     this.holder = holder;
     this.onAction = onAction;
     this.puzzle = null;
     this.state = null;
     this.canPlay = false;
+    // Whether the page scrolls to the board, as it does below a result.
+    this.isScrolledTo = false;
     this.squares = [];
     this.squarePixels = 0;
     this.drag = null;
@@ -50,10 +66,15 @@ export class BoardView {
     this.keyboardSquare = 0;
     this.board = document.createElement("div");
     this.board.className = "board";
-    this.board.tabIndex = 0;
-    this.board.setAttribute("role", "grid");
     holder.append(this.board);
-    this.listen();
+    if (onAction === null) {
+      this.board.setAttribute("aria-hidden", "true");
+    } else {
+      this.board.tabIndex = 0;
+      this.board.setAttribute("role", "grid");
+      this.listen();
+    }
+    this.watchSize();
   }
 
   // Puts a new empty board on the page.
@@ -87,7 +108,9 @@ export class BoardView {
   createSquare(squareIndex) {
     const square = document.createElement("div");
     square.className = "square";
-    square.id = `square${squareIndex}`;
+    if (this.onAction !== null) {
+      square.id = `square${squareIndex}`;
+    }
     square.setAttribute("role", "gridcell");
     square.style.setProperty("--square-colour", `var(--board-colour-${this.puzzle.colours[squareIndex]})`);
     const drawing = createSvgElement("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" });
@@ -144,7 +167,12 @@ export class BoardView {
     }
     const topOfBoard = this.holder.getBoundingClientRect().top + window.scrollY;
     const width = this.holder.clientWidth - BOARD_BORDER_PIXELS;
-    const height = window.innerHeight - topOfBoard - SPACE_UNDER_BOARD_PIXELS;
+    let height = window.innerHeight - topOfBoard - SPACE_UNDER_BOARD_PIXELS;
+    if (this.onAction === null) {
+      height = window.innerHeight * DEMO_SHARE_OF_HEIGHT;
+    } else if (this.isScrolledTo) {
+      height = window.innerHeight - SPACE_AROUND_SCROLLED_BOARD_PIXELS;
+    }
     const largestThatFits = Math.floor(Math.min(width, height) / this.puzzle.boardSize);
     const widestThatFits = Math.floor(width / this.puzzle.boardSize);
     // On a very short screen the page scrolls rather than the board shrinking
@@ -154,10 +182,40 @@ export class BoardView {
     this.board.style.setProperty("--square-size", `${this.squarePixels}px`);
   }
 
+  // Says whether the page scrolls to the board, which then has more room.
+  setScrolledTo(isScrolledTo) {
+    this.isScrolledTo = isScrolledTo;
+    this.fitToScreen();
+  }
+
+  // How long a new X waits before it is drawn, so that the X's of a new crown
+  // run outwards from it like a wave. An X of the player's own does not wait.
+  getDrawingDelay(squareIndex, newCrowns) {
+    const { boardSize } = this.puzzle;
+    let shortestDistance = null;
+    for (const crownSquare of newCrowns) {
+      if (this.state.ruledOutSquares[crownSquare].includes(squareIndex)) {
+        const rowDistance = Math.floor(squareIndex / boardSize) - Math.floor(crownSquare / boardSize);
+        const columnDistance = (squareIndex % boardSize) - (crownSquare % boardSize);
+        const distance = Math.hypot(rowDistance, columnDistance);
+        if (shortestDistance === null || distance < shortestDistance) {
+          shortestDistance = distance;
+        }
+      }
+    }
+    if (shortestDistance === null) {
+      return 0;
+    }
+    return CROWN_DRAWING_MILLISECONDS + Math.round((shortestDistance - 1) * WAVE_MILLISECONDS_PER_SQUARE);
+  }
+
   // Shows a GameState. `mistakeSquares` are crowns to point out as wrong.
   show(state, mistakeSquares = []) {
     this.state = state;
     const clashingSquares = state.getClashingSquares();
+    const newCrowns = state.getCrownedSquares().filter((squareIndex) => {
+      return this.squares[squareIndex].dataset.mark !== "crown";
+    });
     this.squares.forEach((square, squareIndex) => {
       const mark = state.getShownMark(squareIndex);
       let drawnMark = MARK_NAMES[mark].toLowerCase();
@@ -170,6 +228,10 @@ export class BoardView {
       const isClashing = clashingSquares.includes(squareIndex);
       const isHinted = state.hintedSquare === squareIndex;
       const isMistake = mistakeSquares.includes(squareIndex);
+      // Set only as an X appears, because changing it later would restart it.
+      if (mark === CROSS && !isCrossDrawn(square)) {
+        square.style.setProperty("--drawing-delay", `${this.getDrawingDelay(squareIndex, newCrowns)}ms`);
+      }
       square.dataset.mark = drawnMark;
       square.classList.toggle("is-clashing", isClashing);
       square.classList.toggle("is-hinted", isHinted);
@@ -236,6 +298,10 @@ export class BoardView {
     document.addEventListener("keydown", (event) => {
       this.pressKey(event);
     });
+  }
+
+  // Keeps the board fitting when the page changes size.
+  watchSize() {
     new ResizeObserver(() => {
       this.fitToScreen();
     }).observe(this.holder);
@@ -344,6 +410,9 @@ export class BoardView {
   // Draws a square as it will be once the drag is finished.
   previewSquare(squareIndex) {
     const square = this.squares[squareIndex];
+    if (!isCrossDrawn(square)) {
+      square.style.setProperty("--drawing-delay", "0ms");
+    }
     square.dataset.mark = "empty";
     if (this.drag.mark === CROSS) {
       square.dataset.mark = "cross";

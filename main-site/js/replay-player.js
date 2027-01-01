@@ -15,6 +15,8 @@ const SPEEDS = ["0.5", "1", "2", "4"];
 const LONGEST_WAIT_MILLISECONDS = 1500;
 const SHORTEST_WAIT_MILLISECONDS = 220;
 const FIRST_WAIT_MILLISECONDS = 900;
+// How much of the board has to be on screen before a replay starts by itself.
+const SHARE_SEEN_TO_START = 0.85;
 
 // The open replay, as readReplay returns it, and the board being watched.
 let openedReplay = null;
@@ -25,6 +27,8 @@ let state = null;
 let isPlaying = false;
 let stepTimer = null;
 let speed = "1";
+// Watches for the board to come into view, or null.
+let viewObserver = null;
 
 // Wires up the controls. Runs once.
 export function startReplayPlayer() {
@@ -76,7 +80,7 @@ export function openReplay(replay, kindText, boardIndex = 0) {
     slider.max = currentBoard.actions.length;
     state = null;
     goToPosition(0);
-    playReplay();
+    playWhenSeen();
   }
   if (replay.boards.length > 1) {
     fillChoices(playerPicker, "boardIndex", choices, watchBoard);
@@ -190,8 +194,35 @@ function scheduleNextStep() {
   }, getNextWait());
 }
 
+// Starts playing once the board is on screen, so that a player who is reading
+// the result above it does not miss the beginning.
+function playWhenSeen() {
+  const thresholds = [];
+  for (let step = 1; step <= 20; step += 1) {
+    thresholds.push(step / 20);
+  }
+  viewObserver = new IntersectionObserver((entries) => {
+    const { boundingClientRect, intersectionRect, isIntersecting } = entries[entries.length - 1];
+    // On a very short screen the whole board never fits.
+    const mostThatFits = Math.min(boundingClientRect.height, window.innerHeight);
+    if (isIntersecting && intersectionRect.height >= mostThatFits * SHARE_SEEN_TO_START) {
+      playReplay();
+    }
+  }, { threshold: thresholds });
+  viewObserver.observe(getElement("boardHolder"));
+}
+
+// Stops waiting for the board to come into view.
+function stopWaitingToBeSeen() {
+  if (viewObserver !== null) {
+    viewObserver.disconnect();
+    viewObserver = null;
+  }
+}
+
 // Starts playing, from the beginning if it had reached the end.
 function playReplay() {
+  stopWaitingToBeSeen();
   if (position >= currentBoard.actions.length) {
     goToPosition(0);
   }
@@ -201,6 +232,7 @@ function playReplay() {
 
 // Stops playing and stays where it is.
 export function pauseReplay() {
+  stopWaitingToBeSeen();
   clearTimeout(stepTimer);
   setPlaying(false);
 }
