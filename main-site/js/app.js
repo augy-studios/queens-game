@@ -9,7 +9,7 @@ import { joinPartyFromLink, leaveParty, openParty, startParty } from "./party.js
 import { startQueue } from "./queue.js";
 import { linkTextToReplay, readReplay } from "./replay-format.js";
 import { openReplay, startReplayPlayer } from "./replay-player.js";
-import { showResult, startResultPanel } from "./result-panel.js";
+import { fillResult, revealResult, startResultPanel } from "./result-panel.js";
 import { calculateScore } from "./score.js";
 import { playActions } from "./game-state.js";
 import { startSettings, startThemeDialog } from "./settings.js";
@@ -70,7 +70,7 @@ async function openSharedReplay(getReplay) {
   if (boards.length > 1) {
     scoreText = "";
   }
-  showResult({
+  fillResult({
     title: `${KIND_NAMES[replay.kind]} replay, ${describeLevel(seed)}`,
     scoreText,
     detailText: replay.players.join(", "),
@@ -78,6 +78,7 @@ async function openSharedReplay(getReplay) {
     playAgainLabel: "Play",
     whenPlayingAgain: openHome,
   });
+  revealResult();
 }
 
 // Opens whatever the address asks for.

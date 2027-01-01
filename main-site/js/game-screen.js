@@ -3,11 +3,13 @@
 
 import { BoardView } from "./board-view.js";
 import { getSettings } from "./settings.js";
-import { askToConfirm, formatNumber, formatTime, getElement, showView } from "./ui.js";
+import { askToConfirm, formatNumber, formatTime, getElement, getVisitNumber, showView } from "./ui.js";
 
 export const RULES_NOTE = "Tap for an X, tap again for a crown. Drag to draw X's.";
 
 const CLOCK_UPDATE_MILLISECONDS = 250;
+// Long enough to see the last crown drawn and the board complete.
+const FINISHED_BOARD_MILLISECONDS = 600;
 
 let boardView = null;
 // What the current game does when the player acts: { onAction, onLeave }.
@@ -139,6 +141,17 @@ export async function confirmHint() {
     text: "A hint takes a quarter off the score.",
     yesLabel: "Use hint",
   });
+}
+
+// Leaves a solved board up for a moment before the replay takes its place.
+// Returns false if the player opened another screen in the meantime.
+export async function holdFinishedBoard() {
+  const visitNumber = getVisitNumber();
+  getElement("leaveGameButton").disabled = true;
+  await new Promise((resolve) => {
+    setTimeout(resolve, FINISHED_BOARD_MILLISECONDS);
+  });
+  return getVisitNumber() === visitNumber;
 }
 
 // Writes the time on the clock.

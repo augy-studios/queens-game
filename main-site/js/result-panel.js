@@ -11,9 +11,10 @@ let copiedTimer = null;
 // What the play again button does for this result.
 let onPlayAgain = null;
 
-// Shows a finished game's result. `playAgainLabel` is empty when there is
+// Fills in a finished game's result, which revealResult then shows, so that the
+// replay can open at the same moment. `playAgainLabel` is empty when there is
 // nothing to play next, as for a guest in a party.
-export function showResult({ title, scoreText, detailText, replay, playAgainLabel, whenPlayingAgain }) {
+export function fillResult({ title, scoreText, detailText, replay, playAgainLabel, whenPlayingAgain }) {
   getElement("resultTitle").textContent = title;
   getElement("resultScore").textContent = scoreText;
   getElement("resultDetails").textContent = detailText;
@@ -28,6 +29,10 @@ export function showResult({ title, scoreText, detailText, replay, playAgainLabe
   getElement("submitMessage").textContent = "";
   // A party fills this in again after the result is shown.
   getElement("resultStandings").hidden = true;
+}
+
+// Shows the result that was filled in.
+export function revealResult() {
   getElement("resultPanel").hidden = false;
   // Moving the focus here makes a screen reader read the result out.
   getElement("resultTitle").focus({ preventScroll: true });

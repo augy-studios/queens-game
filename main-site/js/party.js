@@ -6,14 +6,14 @@
 // both sides always look the same.
 
 import { CROSS, CROWN, EMPTY, GameState } from "./game-state.js";
-import { confirmHint, openGame, setCanPlay, showBoard, showClock, showNote, stopClock } from "./game-screen.js";
+import { confirmHint, holdFinishedBoard, openGame, setCanPlay, showBoard, showClock, showNote, stopClock } from "./game-screen.js";
 import { DIFFICULTIES, HIGHEST_LEVEL, getDifficulty, isLevel } from "./levels.js";
 import { GuestConnector, Host, generateCode, isValidCode } from "./p2p.js";
 import { PartyGame } from "./party-game.js";
 import { createQrCodeSvg } from "./qr-code.js";
 import { MOST_PLAYERS, readReplay } from "./replay-format.js";
 import { openReplay, pauseReplay } from "./replay-player.js";
-import { showResult } from "./result-panel.js";
+import { fillResult, revealResult } from "./result-panel.js";
 import { createPuzzleFromSeed, parseSeed } from "./seed.js";
 import { changeSettings, getSettings } from "./settings.js";
 import { leaveSoloGame } from "./solo-game.js";
@@ -727,6 +727,8 @@ function showSnapshot(snapshot) {
     // The result needs the replay, which arrives as its own message.
     if (shownPhase !== "over" && finishedReplay !== null) {
       shownPhase = phase;
+      // The last move has not been drawn yet.
+      showMatch(snapshot);
       showMatchResult(snapshot);
     }
     return;
@@ -863,7 +865,7 @@ function showMatch(snapshot) {
 
   // Drawn only when something other than the clock has changed.
   const isCountingDown = match.time < 0;
-  const note = describeProgress(board, match.time);
+  const note = describeProgress(snapshot);
   const boardText = JSON.stringify([board, isCountingDown, note]);
   if (boardText === shownBoardText) {
     return;
@@ -878,9 +880,12 @@ function showMatch(snapshot) {
 
 // What to say above the board before and after playing. Null while playing,
 // when the board speaks for itself.
-function describeProgress(board, matchTime) {
-  if (matchTime < 0) {
-    return `Starting in ${Math.ceil(-matchTime / 1000)}.`;
+function describeProgress({ phase, board, match }) {
+  if (match.time < 0) {
+    return `Starting in ${Math.ceil(-match.time / 1000)}.`;
+  }
+  if (phase === "over") {
+    return null;
   }
   if (board.isDone && board.isSolved) {
     return "Solved! Waiting for the others.";
@@ -927,7 +932,7 @@ function showStandings(snapshot) {
 }
 
 // Shows how the game ended, with its replay.
-function showMatchResult(snapshot) {
+async function showMatchResult(snapshot) {
   const { match, board, players, you } = snapshot;
   const replay = readReplay(finishedReplay);
   const hasSolved = board !== null && board.isSolved;
@@ -952,9 +957,13 @@ function showMatchResult(snapshot) {
     playAgainLabel = "Next game";
   }
   const detailText = details.join(" ");
-  showResult({ title, scoreText, detailText, replay: replay.replay, playAgainLabel, whenPlayingAgain: returnToLobby });
+  fillResult({ title, scoreText, detailText, replay: replay.replay, playAgainLabel, whenPlayingAgain: returnToLobby });
+  if (hasSolved && !(await holdFinishedBoard())) {
+    return;
+  }
   showFinalStandings(players, you, match.mode === "race");
   openReplay(replay, describeMatch(match.mode, replay.seed), findOwnBoard(replay, board));
+  revealResult();
 }
 
 // Which board of a race replay to play first: this player's own if they had one.

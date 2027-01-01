@@ -9,13 +9,13 @@
 
 import { startLevel, submitName } from "./api.js";
 import { GameState, playActions } from "./game-state.js";
-import { RULES_NOTE, confirmHint, openGame, setCanPlay, showBoard, showNote, startClock, stopClock } from "./game-screen.js";
+import { RULES_NOTE, confirmHint, holdFinishedBoard, openGame, setCanPlay, showBoard, showNote, startClock, stopClock } from "./game-screen.js";
 import { DIFFICULTIES, getDifficulty, getLevelBoardSize } from "./levels.js";
 import { completeLevel, getNextLevel, returnToLevel } from "./progress.js";
 import { countWaitingLevels, nameWaitingLevel, queueLevel } from "./queue.js";
 import { LONGEST_GAME_MILLISECONDS, createReplay, packActions, readReplay, unpackActions } from "./replay-format.js";
 import { openReplay } from "./replay-player.js";
-import { showResult } from "./result-panel.js";
+import { fillResult, revealResult } from "./result-panel.js";
 import { calculateScore } from "./score.js";
 import { createPuzzleFromSeed, createSeed, parseSeed } from "./seed.js";
 import { changeSettings, getSettings, saveName } from "./settings.js";
@@ -300,8 +300,9 @@ export function leaveSoloGame() {
 
 // The end
 
-// Ends the level: shows the result, plays the replay and sends the level off.
-function finishGame() {
+// Ends the level: sends it off, then shows the result and plays the replay. It
+// is sent first, so that leaving straight away loses nothing.
+async function finishGame() {
   const { details, seed, state } = game;
   let duration = getGameTime();
   if (state.isSolved) {
@@ -316,10 +317,13 @@ function finishGame() {
   const board = { player: 0, duration, actions: state.actions };
   const playerName = getSettings().name;
   const replay = createReplay("solo", seed.text, details.isTimed, [playerName], [board]);
-  showLevelResult(details, seed, state, score, duration, replay);
+  fillLevelResult(details, seed, state, score, duration, replay);
   if (state.isSolved && !details.isPasted) {
     completeLevel(seed.difficulty, seed.level);
     sendLevel(details, state, duration);
+  }
+  if (state.isSolved && !(await holdFinishedBoard())) {
+    return;
   }
   // A game given up before the first tap has nothing to watch.
   if (state.actions.length > 0) {
@@ -327,10 +331,11 @@ function finishGame() {
   } else {
     getElement("playActions").hidden = true;
   }
+  revealResult();
 }
 
 // Fills in the result panel for a level that has just ended.
-function showLevelResult(details, seed, state, score, duration, replay) {
+function fillLevelResult(details, seed, state, score, duration, replay) {
   let title = `${describeLevel(seed)} solved`;
   let scoreText = `${formatNumber(score.total)} points`;
   let detailText = describeScore(score, duration, state.hintsUsed);
@@ -348,7 +353,7 @@ function showLevelResult(details, seed, state, score, duration, replay) {
   if (!details.isPasted) {
     changeSettings({ difficulty: seed.difficulty });
   }
-  showResult({ title, scoreText, detailText, replay, playAgainLabel, whenPlayingAgain: playNextLevel });
+  fillResult({ title, scoreText, detailText, replay, playAgainLabel, whenPlayingAgain: playNextLevel });
   if (details.isPasted) {
     showMessage("submitMessage", "A pasted seed is not ranked and does not move you on.", "plain");
   }
