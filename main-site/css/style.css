@@ -270,10 +270,24 @@
 .board-lines .thin-lines { stroke: var(--board-thin-line); stroke-width: 1px; }
 .board-lines .thick-lines { stroke: var(--board-thick-line); stroke-width: 3px; stroke-linecap: square; }
 .board-lines path { fill: none; vector-effect: non-scaling-stroke; }
-.square.just-crowned .crown { animation: crown-lands 0.22s ease-out; transform-origin: 50px 50px; }
-@keyframes crown-lands {
-  from { transform: scale(0.5); }
-  to { transform: scale(1); }
+
+/* Marks draw themselves in when they appear. The second stroke of an X follows
+   the first, and a crown is outlined before it is filled. */
+.square[data-mark="cross"] .cross path,
+.square[data-mark="ruled-out"] .cross path { animation: draw-stroke 0.22s ease-out backwards; }
+.square .cross path:last-child { animation-delay: 0.1s; }
+.square[data-mark="crown"] .crown { animation: draw-crown 0.4s ease-out backwards; }
+@keyframes draw-stroke {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+@keyframes draw-crown {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; fill-opacity: 0; }
+  65% { stroke-dasharray: 1; stroke-dashoffset: 0; fill-opacity: 0; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; fill-opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .square .cross path:last-child { animation-delay: 0s; }
 }
 
 /* Replay controls */

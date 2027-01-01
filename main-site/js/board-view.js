@@ -16,7 +16,8 @@ const LARGEST_SQUARE_PIXELS = 76;
 const SPACE_UNDER_BOARD_PIXELS = 76;
 const BOARD_BORDER_PIXELS = 6;
 
-const CROSS_PATH = "M32 32 68 68M68 32 32 68";
+// The two strokes of an X, in the order they are drawn.
+const CROSS_STROKES = ["M32 32 68 68", "M68 32 32 68"];
 // The crown's corners, drawn in a square 100 units wide.
 const CROWN_PATH = "M29 70 23 39 37.5 51 50 28 62.5 51 77 39 71 70Z";
 
@@ -81,7 +82,8 @@ export class BoardView {
     this.fitToScreen();
   }
 
-  // One square, with its X and its crown drawn but hidden.
+  // One square, with its X and its crown in place but hidden. Every line counts
+  // as 1 unit long, so that the styles can draw any of them in the same way.
   createSquare(squareIndex) {
     const square = document.createElement("div");
     square.className = "square";
@@ -89,8 +91,12 @@ export class BoardView {
     square.setAttribute("role", "gridcell");
     square.style.setProperty("--square-colour", `var(--board-colour-${this.puzzle.colours[squareIndex]})`);
     const drawing = createSvgElement("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" });
-    drawing.append(createSvgElement("path", { class: "cross", d: CROSS_PATH }));
-    drawing.append(createSvgElement("path", { class: "crown", d: CROWN_PATH }));
+    const cross = createSvgElement("g", { class: "cross" });
+    for (const stroke of CROSS_STROKES) {
+      cross.append(createSvgElement("path", { d: stroke, pathLength: 1 }));
+    }
+    drawing.append(cross);
+    drawing.append(createSvgElement("path", { class: "crown", d: CROWN_PATH, pathLength: 1 }));
     square.append(drawing);
     return square;
   }
@@ -161,12 +167,10 @@ export class BoardView {
           drawnMark = "ruled-out";
         }
       }
-      const isNewCrown = mark === CROWN && square.dataset.mark !== "crown";
       const isClashing = clashingSquares.includes(squareIndex);
       const isHinted = state.hintedSquare === squareIndex;
       const isMistake = mistakeSquares.includes(squareIndex);
       square.dataset.mark = drawnMark;
-      square.classList.toggle("just-crowned", isNewCrown);
       square.classList.toggle("is-clashing", isClashing);
       square.classList.toggle("is-hinted", isHinted);
       square.classList.toggle("is-mistake", isMistake);
