@@ -2,7 +2,7 @@
 // about the rules: it shows what it is given and says what the player did.
 
 import { CROSS, CROWN, EMPTY } from "./game-state.js";
-import { isModalOpen } from "./ui.js";
+import { isModalOpen, vibrateBriefly } from "./ui.js";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 // A second tap this soon is a double tap.
@@ -211,6 +211,10 @@ export class BoardView {
   // Listens for everything a player can do to the board.
   listen() {
     this.board.addEventListener("pointerdown", (event) => {
+      // Every touch is felt, even while the board cannot be played.
+      if (event.pointerType !== "mouse") {
+        vibrateBriefly();
+      }
       this.startPress(event);
     });
     this.board.addEventListener("pointermove", (event) => {
@@ -292,6 +296,7 @@ export class BoardView {
       return;
     }
     const position = this.getPointerPosition(event);
+    const squareCountBefore = drag.squares.length;
     if (drag.mark === null) {
       const { boardSize } = this.puzzle;
       const middleX = (drag.startSquare % boardSize) + 0.5;
@@ -320,6 +325,9 @@ export class BoardView {
       }
     }
     drag.position = position;
+    if (drag.squares.length > squareCountBefore && event.pointerType !== "mouse") {
+      vibrateBriefly();
+    }
   }
 
   // Shows one square of a drag straight away. The whole drag is sent as one

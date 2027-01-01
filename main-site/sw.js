@@ -4,7 +4,7 @@
 // Change the version whenever any file in the list changes, or players keep the
 // old ones.
 
-const VERSION = "v5";
+const VERSION = "v6";
 const CACHE_NAME = `queens-offline-${VERSION}`;
 
 const PAGE = "/";

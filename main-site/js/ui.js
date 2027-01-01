@@ -2,6 +2,7 @@
 // sharing, and writing times and numbers.
 
 const VIEW_IDS = ["homeView", "gameView", "partyView"];
+const VIBRATION_MILLISECONDS = 10;
 
 // Goes up each time a screen is opened.
 let visitNumber = 0;
@@ -25,6 +26,13 @@ export function showView(viewId) {
 // before and after, to see whether the player has moved on meanwhile.
 export function getVisitNumber() {
   return visitNumber;
+}
+
+// Gives a short buzz on devices that can. Safari has no vibration for websites.
+export function vibrateBriefly() {
+  if (navigator.vibrate !== undefined) {
+    navigator.vibrate(VIBRATION_MILLISECONDS);
+  }
 }
 
 // The id of the screen on show.
