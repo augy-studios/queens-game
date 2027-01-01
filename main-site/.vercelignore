@@ -1,0 +1,5 @@
+# Everything here is served to the public, so keep private files out.
+.env
+.env.*
+node_modules/
+.vercel/

@@ -1,105 +1,114 @@
-const CACHE = "queens-offline-v1";
+// Keeps the whole game working without a connection. Every file it needs is
+// saved when the page is first opened, and a copy is used from then on.
+//
+// Change the version whenever any file in the list changes, or players keep the
+// old ones.
 
-const ASSETS = [
-  "/",
-  "/index.html",
-  "/style.css",
-  "/script.js",
+const VERSION = "v2";
+const CACHE_NAME = `queens-offline-${VERSION}`;
+
+const PAGE = "/";
+
+const FILES = [
+  PAGE,
+  "/manifest.json",
+  "/favicon.ico",
+  "/QNS-main.png",
   "/QNS-192.png",
   "/QNS-512.png",
-  "/favicon.ico",
-  "/manifest.json"
+  "/fonts/jua-latin.woff2",
+  "/css/liquid-glass.css",
+  "/css/theme.css",
+  "/css/style.css",
+  "/js/api.js",
+  "/js/app.js",
+  "/js/board-view.js",
+  "/js/game-screen.js",
+  "/js/game-state.js",
+  "/js/glass-blobs.js",
+  "/js/glass-page.js",
+  "/js/glass.js",
+  "/js/icons.js",
+  "/js/leaderboard.js",
+  "/js/levels.js",
+  "/js/p2p.js",
+  "/js/party-game.js",
+  "/js/party.js",
+  "/js/progress.js",
+  "/js/puzzle.js",
+  "/js/qr-code.js",
+  "/js/queue.js",
+  "/js/replay-format.js",
+  "/js/replay-player.js",
+  "/js/result-panel.js",
+  "/js/score.js",
+  "/js/seed.js",
+  "/js/settings.js",
+  "/js/share-replay.js",
+  "/js/solo-game.js",
+  "/js/storage.js",
+  "/js/theme.js",
+  "/js/ui.js",
 ];
 
-/* -- Install: cache shell -- */
-
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE)
-    .then(cache => cache.addAll(ASSETS))
-    .then(() => self.skipWaiting())
-  );
-});
-
-/* -- Activate: clean old caches -- */
-
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-    .then(keys =>
-      Promise.all(
-        keys
-        .filter(k => k !== CACHE)
-        .map(k => caches.delete(k))
-      )
-    )
-    .then(() => self.clients.claim())
-  );
-});
-
-/* -- Fetch: strategy per route -- */
-
-self.addEventListener('fetch', event => {
-  const {
-    request
-  } = event;
-  const url = new URL(request.url);
-
-  // API - network-first
-  if (url.pathname.startsWith('/api/')) {
-    event.respondWith(networkFirst(request));
-    return;
-  }
-
-  // Google Fonts - cache-first (immutable)
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    event.respondWith(cacheFirst(request));
-    return;
-  }
-
-  // static assets - cache-first
-  event.respondWith(cacheFirst(request));
-});
-
-/* -- Strategies -- */
-
-async function networkFirst(request) {
-  try {
-    const response = await fetch(request);
-    return response;
-  } catch {
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: 'You appear to be offline.'
-      }), {
-        status: 503,
-        headers: {
-          'Content-Type': 'application/json'
-        },
-      }
-    );
-  }
-}
-
-async function cacheFirst(request) {
-  const cached = await caches.match(request);
-  if (cached) return cached;
-
-  try {
-    const response = await fetch(request);
-    if (response.ok) {
-      const cache = await caches.open(CACHE);
-      cache.put(request, response.clone());
-    }
-    return response;
-  } catch {
-    // offline - fallback for navigation
-    if (request.mode === 'navigate') {
-      return caches.match('/index.html');
-    }
-    return new Response('Offline', {
-      status: 503
+// Installing: save every file, fetched fresh rather than from the browser's own
+// cache, which could still hold old ones.
+self.addEventListener("install", (event) => {
+  async function saveFiles() {
+    const cache = await caches.open(CACHE_NAME);
+    const requests = FILES.map((file) => {
+      return new Request(file, { cache: "reload" });
     });
+    await cache.addAll(requests);
+    await self.skipWaiting();
   }
+  event.waitUntil(saveFiles());
+});
+
+// Activating: remove the copies an older version saved.
+self.addEventListener("activate", (event) => {
+  async function removeOldCaches() {
+    for (const cacheName of await caches.keys()) {
+      if (cacheName.startsWith("queens-offline-") && cacheName !== CACHE_NAME) {
+        await caches.delete(cacheName);
+      }
+    }
+    await self.clients.claim();
+  }
+  event.waitUntil(removeOldCaches());
+});
+
+// Answers from the saved copy, and from the network for anything else.
+async function answerFromCache(request, savedFile) {
+  const cache = await caches.open(CACHE_NAME);
+  const savedResponse = await cache.match(savedFile);
+  if (savedResponse !== undefined) {
+    return savedResponse;
+  }
+  return fetch(request);
 }
+
+// Whether an address opens the game itself: the start, an invite or a replay.
+function isGamePage(pathname) {
+  return pathname === "/" || pathname === "/join" || pathname.startsWith("/r/");
+}
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const address = new URL(request.url);
+  // Other sites and the server functions always go to the network. A saved
+  // leaderboard would be out of date, and a saved relay password would be worse.
+  const isOurs = address.origin === self.location.origin;
+  if (request.method !== "GET" || !isOurs || address.pathname.startsWith("/api/")) {
+    return;
+  }
+  if (request.mode === "navigate") {
+    if (isGamePage(address.pathname)) {
+      event.respondWith(answerFromCache(request, PAGE));
+    }
+    return;
+  }
+  if (FILES.includes(address.pathname)) {
+    event.respondWith(answerFromCache(request, address.pathname));
+  }
+});

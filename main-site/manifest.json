@@ -1,7 +1,7 @@
 {
     "name": "Queens Game by UwU Apps",
     "short_name": "Queens Game",
-    "description": "A simple queens app; view live queens at a glance!",
+    "description": "Place one crown in every row, column and colour, with none touching.",
     "icons": [{
             "src": "QNS-192.png",
             "type": "image/png",

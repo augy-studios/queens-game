@@ -17,20 +17,62 @@
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9715826188316382"
         crossorigin="anonymous"></script>
 
+    <!-- Sets the saved theme before anything is drawn, so the page never flashes
+         the wrong colours. The two hours match LIGHT_FROM_HOUR and
+         LIGHT_UNTIL_HOUR in js/theme.js. -->
+    <script>
+        (function () {
+            let preference = null;
+            let colourTheme = null;
+            let boardStyle = null;
+            try {
+                preference = localStorage.getItem("uwuqueens.mode");
+                colourTheme = localStorage.getItem("uwuqueens.colorTheme");
+                boardStyle = localStorage.getItem("uwuqueens.boardStyle");
+            } catch {
+                // Storage is blocked, so the defaults below are used.
+            }
+            if (preference === null) {
+                preference = "light";
+            }
+            if (colourTheme === null) {
+                colourTheme = "classic";
+            }
+            let mode = preference;
+            if (preference === "time") {
+                const hour = new Date().getHours();
+                if (hour >= 9 && hour < 18) {
+                    mode = "light";
+                } else {
+                    mode = "dark";
+                }
+            }
+            const page = document.documentElement;
+            page.setAttribute("data-mode", mode);
+            page.setAttribute("data-mode-preference", preference);
+            page.setAttribute("data-color-theme", colourTheme);
+            if (boardStyle !== null) {
+                page.setAttribute("data-board-style", boardStyle);
+            }
+        })();
+    </script>
+
     <link rel="manifest" href="/manifest.json" />
 
     <meta charset="utf-8">
     <title>Queens Game | UwU Apps</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="A simple queens app; view live queens at a glance!">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Place one crown in every row, column and colour, with none touching.">
 
     <meta property="og:type" content="website">
+    <meta property="og:url" content="https://queens.uwuapps.org/" />
     <meta property="og:title" content="Queens Game | UwU Apps" />
     <meta property="og:site_name" content="UwU Apps" />
-    <meta property="og:description" content="A simple queens app; view live queens at a glance!" />
+    <meta property="og:description" content="Place one crown in every row, column and colour, with none touching." />
 
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Jua">
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/css/liquid-glass.css">
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/style.css">
     <meta name="theme-color" content="#ccffcc" />
 
     <!-- Embed Image -->
@@ -38,24 +80,345 @@
     <link rel="icon" href="/favicon.ico">
     <link rel="shortcut icon" href="/favicon.ico">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:image:src" content="/QNS-main.png">
-    <meta property="og:image" content="/QNS-main.png" />
-
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <script defer="" src="https://use.fontawesome.com/releases/v6.5.2/js/all.js"></script>
+    <meta name="twitter:image:src" content="https://queens.uwuapps.org/QNS-main.png">
+    <meta property="og:image" content="https://queens.uwuapps.org/QNS-main.png" />
 </head>
 
 <body>
-    Queens Game
+    <div class="page">
+        <header class="topbar glass">
+            <button id="homeButton" class="brand" type="button" aria-label="Queens Game, back to the start">
+                <img class="brand-icon" src="/QNS-192.png" alt="" width="32" height="32">
+                <h1 class="brand-name">Queens Game</h1>
+            </button>
+            <div class="topbar-actions">
+                <button id="leaderboardButton" class="icon-btn" type="button" aria-haspopup="dialog"
+                    aria-label="Leaderboard"><span data-icon="trophy"></span></button>
+                <button id="settingsButton" class="icon-btn" type="button" aria-haspopup="dialog"
+                    aria-label="Settings"><span data-icon="settings"></span></button>
+                <button id="themeButton" class="icon-btn" type="button" aria-haspopup="dialog"
+                    aria-label="Theme"><span data-icon="sun"></span></button>
+                <a class="icon-btn" href="https://donate.stripe.com/28o2akeAr3hv0DK6oo" target="_blank"
+                    rel="noopener noreferrer" aria-label="Buy Augy a Coffee"><span data-icon="coffee"></span></a>
+            </div>
+        </header>
 
-    <script src="/script.js"></script>
+        <!-- Start screen -->
+        <main id="homeView" class="card">
+            <span class="card-icon" data-icon="crown"></span>
+            <h2>One crown each</h2>
+            <p>Put one crown in every row, column and colour. No two may touch, not even at a corner.</p>
 
+            <div class="field-group">
+                <p class="field-label" id="difficultyLabel">Difficulty</p>
+                <div id="difficultyPicker" class="mode-toggle three-wide" role="group"
+                    aria-labelledby="difficultyLabel"></div>
+                <p id="levelNote" class="mode-note"></p>
+            </div>
+
+            <button id="playButton" class="button primary large" type="button">
+                <span data-icon="play"></span><span id="playLabel">Play level 1</span>
+            </button>
+            <button id="resumeButton" class="button quiet" type="button" hidden>
+                <span data-icon="clock"></span><span id="resumeLabel">Carry on</span>
+            </button>
+            <button id="partyButton" class="button quiet" type="button">
+                <span data-icon="people"></span>Play together
+            </button>
+
+            <form id="seedForm" class="field-group" autocomplete="off">
+                <label class="field-label" for="seedInput">Have a seed?</label>
+                <div class="field-row">
+                    <input id="seedInput" class="field" type="text" placeholder="M12-BCDF-GHJK" maxlength="40"
+                        autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+                    <button class="button quiet" type="submit">Play seed</button>
+                </div>
+                <p id="seedMessage" class="form-message" role="status" aria-live="polite"></p>
+            </form>
+            <p id="queueNote" class="quiet-text" role="status"></p>
+        </main>
+
+        <!-- The board. Solo games, party games and replays all use this screen. -->
+        <main id="gameView" class="card" hidden>
+            <h2 class="visually-hidden">Queens board</h2>
+
+            <div class="game-facts">
+                <span id="gameKind" class="chip"></span>
+                <span id="gameClock" class="chip clock"></span>
+                <span class="chip"><span id="gameScore">0</span> points</span>
+            </div>
+            <div id="replayPlayers" class="mode-toggle replay-players" role="group" aria-label="Whose board"
+                hidden></div>
+            <p id="gameNote" class="game-note" aria-live="polite"></p>
+
+            <div id="boardHolder" class="board-holder"></div>
+
+            <div id="playActions" class="button-row">
+                <button id="undoButton" class="button quiet" type="button"><span data-icon="undo"></span>Undo</button>
+                <button id="hintButton" class="button quiet" type="button"><span
+                        data-icon="lightbulb"></span><span>Hint</span></button>
+                <button id="leaveGameButton" class="button quiet" type="button"><span
+                        data-icon="flag"></span><span id="leaveGameLabel">Give up</span></button>
+            </div>
+
+            <!-- Replay controls, shown when a game is over -->
+            <section id="replayPanel" class="replay" aria-label="Replay" hidden>
+                <input id="replayPosition" class="replay-position" type="range" min="0" max="0" step="1" value="0"
+                    aria-label="Replay position">
+                <div class="replay-steps">
+                    <button id="replayBackButton" class="icon-btn" type="button" aria-label="Back a step"><span
+                            data-icon="stepBack"></span></button>
+                    <button id="replayPlayButton" class="icon-btn play" type="button" aria-label="Pause replay"><span
+                            data-icon="pause"></span></button>
+                    <button id="replayForwardButton" class="icon-btn" type="button" aria-label="Forward a step"><span
+                            data-icon="stepForward"></span></button>
+                </div>
+                <div id="replaySpeed" class="mode-toggle four-wide" role="group" aria-label="Replay speed">
+                    <button class="mode-btn" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+                    <button class="mode-btn" type="button" data-speed="1" aria-pressed="false">1×</button>
+                    <button class="mode-btn" type="button" data-speed="2" aria-pressed="false">2×</button>
+                    <button class="mode-btn" type="button" data-speed="4" aria-pressed="false">4×</button>
+                </div>
+            </section>
+
+            <!-- Result of a finished game -->
+            <section id="resultPanel" class="result" aria-labelledby="resultTitle" hidden>
+                <h3 id="resultTitle" tabindex="-1"></h3>
+                <p id="resultScore" class="result-score"></p>
+                <p id="resultDetails" class="quiet-text"></p>
+                <ol id="resultStandings" class="player-list" hidden></ol>
+
+                <form id="submitForm" class="field-group" autocomplete="off" hidden>
+                    <label class="field-label" for="submitName">Add this level to the leaderboard</label>
+                    <div class="field-row">
+                        <input id="submitName" class="field" type="text" placeholder="Your name" maxlength="20"
+                            autocomplete="nickname" spellcheck="false" enterkeyhint="done">
+                        <button id="submitButton" class="button primary" type="submit">Add</button>
+                    </div>
+                </form>
+                <p id="submitMessage" class="form-message" role="status" aria-live="polite"></p>
+
+                <button id="copySeedButton" class="button quiet seed-button" type="button">
+                    <span data-icon="copy"></span>Seed <span id="resultSeed"></span>
+                </button>
+                <div class="button-row">
+                    <button id="playAgainButton" class="button primary" type="button"><span
+                            data-icon="refresh"></span><span id="playAgainLabel">Play again</span></button>
+                    <button id="shareReplayButton" class="button quiet" type="button"><span
+                            data-icon="share"></span>Share replay</button>
+                </div>
+                <p id="shareMessage" class="form-message" role="status" aria-live="polite"></p>
+            </section>
+
+            <!-- Live standings in a party game -->
+            <section id="liveStandings" class="field-group" aria-label="Players" hidden>
+                <ol id="liveStandingsList" class="player-list"></ol>
+                <p id="partyConnectionNote" class="form-message" role="status" aria-live="polite"></p>
+            </section>
+        </main>
+
+        <!-- Setting up a party game -->
+        <main id="partyView" class="card" hidden>
+            <span class="card-icon" data-icon="people"></span>
+            <h2>Play together</h2>
+
+            <section id="partyStart" class="stack">
+                <p>Up to 8 players, each on their own device. One hosts and shows a code, the rest join with it.
+                    The same wifi or hotspot works best.</p>
+                <div class="field-group">
+                    <label class="field-label" for="partyName">Your name</label>
+                    <input id="partyName" class="field" type="text" placeholder="Name" maxlength="20"
+                        autocomplete="nickname" spellcheck="false">
+                </div>
+                <button id="hostButton" class="button primary large" type="button"><span
+                        data-icon="people"></span>Host a game</button>
+                <form id="joinForm" class="field-group" autocomplete="off">
+                    <label class="field-label" for="joinCode">Or join with a code</label>
+                    <div class="field-row">
+                        <input id="joinCode" class="field code-field" type="text" placeholder="BCDFGH" maxlength="12"
+                            autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+                        <button class="button primary" type="submit">Join</button>
+                    </div>
+                </form>
+                <p class="quiet-text">PeerJS introduces the devices and sees their IP addresses. If they cannot
+                    connect directly, Cloudflare passes the encrypted game along and sees them too. Players connected
+                    directly can see each other's IP address.</p>
+            </section>
+
+            <section id="partyLobby" class="stack" hidden>
+                <div id="partyInvite" class="stack" hidden>
+                    <p class="field-label">Join with this code</p>
+                    <p id="partyCode" class="party-code"></p>
+                    <div id="partyQrCode" class="qr-code"></div>
+                    <div class="button-row">
+                        <button id="shareInviteButton" class="button quiet" type="button"><span
+                                data-icon="share"></span>Share link</button>
+                        <button id="newCodeButton" class="button quiet" type="button"><span
+                                data-icon="refresh"></span>New code</button>
+                    </div>
+                </div>
+
+                <div id="partyOptions" class="stack" hidden>
+                    <div class="field-group">
+                        <p class="field-label" id="partyModeLabel">Game</p>
+                        <div id="partyModePicker" class="mode-toggle" role="group" aria-labelledby="partyModeLabel">
+                            <button class="mode-btn" type="button" data-party-mode="race"
+                                aria-pressed="true">Race</button>
+                            <button class="mode-btn" type="button" data-party-mode="coop"
+                                aria-pressed="false">Co-op</button>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <p class="field-label" id="partyDifficultyLabel">Difficulty</p>
+                        <div id="partyDifficultyPicker" class="mode-toggle three-wide" role="group"
+                            aria-labelledby="partyDifficultyLabel"></div>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="partyLevel">Level</label>
+                        <div class="level-stepper">
+                            <button id="partyLevelDown" class="icon-btn" type="button"
+                                aria-label="Level down"><span data-icon="stepBack"></span></button>
+                            <input id="partyLevel" class="field" type="number" min="1" max="99999" value="1"
+                                inputmode="numeric">
+                            <button id="partyLevelUp" class="icon-btn" type="button" aria-label="Level up"><span
+                                    data-icon="stepForward"></span></button>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="partySeed">Seed, if you want a certain board</label>
+                        <input id="partySeed" class="field" type="text" placeholder="Random" maxlength="40"
+                            autocapitalize="characters" autocomplete="off" spellcheck="false">
+                    </div>
+                </div>
+
+                <p id="partySettingsText"></p>
+                <ol id="lobbyPlayers" class="player-list"></ol>
+                <button id="startPartyButton" class="button primary large" type="button"><span
+                        data-icon="play"></span>Start</button>
+            </section>
+
+            <p id="partyMessage" class="form-message" role="status" aria-live="polite"></p>
+            <div class="button-row">
+                <button id="reconnectButton" class="button primary" type="button" hidden><span
+                        data-icon="refresh"></span>Reconnect</button>
+                <button id="leavePartyButton" class="button quiet" type="button">Back</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Leaderboard -->
+    <div class="modal-backdrop hidden" id="leaderboardModal">
+        <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="leaderboardTitle">
+            <div class="modal-head">
+                <h2 id="leaderboardTitle">Leaderboard</h2>
+                <button class="icon-btn small" type="button" data-close-modal aria-label="Close"><span
+                        data-icon="close"></span></button>
+            </div>
+            <div id="leaderboardTabs" class="mode-toggle three-wide" role="group" aria-label="Which leaderboard">
+                <button class="mode-btn" type="button" data-board="best" aria-pressed="true">Best score</button>
+                <button class="mode-btn" type="button" data-board="total" aria-pressed="false">Total points</button>
+                <button class="mode-btn" type="button" data-board="level" aria-pressed="false">Top level</button>
+            </div>
+            <div id="leaderboardDifficulty" class="mode-toggle three-wide" role="group" aria-label="Difficulty"
+                hidden></div>
+            <p id="leaderboardNote" class="mode-note"></p>
+            <div id="leaderboardBody" class="leaderboard-body" aria-live="polite"></div>
+        </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="modal-backdrop hidden" id="settingsModal">
+        <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+            <div class="modal-head">
+                <h2 id="settingsTitle">Settings</h2>
+                <button class="icon-btn small" type="button" data-close-modal aria-label="Close"><span
+                        data-icon="close"></span></button>
+            </div>
+
+            <form id="nameForm" class="field-group" autocomplete="off">
+                <label class="modal-section-label" for="settingsName">Leaderboard name</label>
+                <div class="field-row">
+                    <input id="settingsName" class="field" type="text" placeholder="Your name" maxlength="20"
+                        autocomplete="nickname" spellcheck="false" enterkeyhint="done">
+                    <button id="saveNameButton" class="button primary" type="submit">Save</button>
+                </div>
+                <div class="name-status">
+                    <p id="savedName" class="mode-note"></p>
+                    <button id="clearNameButton" class="button quiet" type="button">Clear</button>
+                </div>
+                <p id="nameMessage" class="form-message" role="status" aria-live="polite"></p>
+            </form>
+
+            <button class="switch-row" type="button" role="switch" data-setting="addsScoresAutomatically"
+                aria-checked="false">
+                <span>Add scores automatically<small>Needs a saved name</small></span>
+                <span class="switch" aria-hidden="true"></span>
+            </button>
+            <button class="switch-row" type="button" role="switch" data-setting="confirmsHints" aria-checked="false">
+                <span>Ask before a hint<small>Each hint takes a quarter off the score</small></span>
+                <span class="switch" aria-hidden="true"></span>
+            </button>
+
+            <p class="modal-section-label">Board colours</p>
+            <div id="boardStylePicker" class="mode-toggle" role="group" aria-label="Board colours">
+                <button class="mode-btn" type="button" data-board-style-choice="colour"
+                    aria-pressed="true">Colour</button>
+                <button class="mode-btn" type="button" data-board-style-choice="contrast"
+                    aria-pressed="false">High contrast</button>
+            </div>
+
+            <p class="modal-section-label">Graphics</p>
+            <div class="mode-toggle" role="group" aria-label="Graphics quality">
+                <button class="mode-btn" type="button" data-glass-quality="high" aria-pressed="true">High</button>
+                <button class="mode-btn" type="button" data-glass-quality="low" aria-pressed="false">Low</button>
+            </div>
+            <p class="mode-note">High is liquid glass. Low is plain frosted glass, for a slower device.</p>
+        </div>
+    </div>
+
+    <!-- Theme -->
+    <div class="modal-backdrop hidden" id="themeModal">
+        <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="themeTitle">
+            <div class="modal-head">
+                <h2 id="themeTitle">Theme</h2>
+                <button class="icon-btn small" type="button" data-close-modal aria-label="Close"><span
+                        data-icon="close"></span></button>
+            </div>
+            <p class="modal-section-label">Mode</p>
+            <div class="mode-toggle" id="modeToggle" role="group" aria-label="Light or dark">
+                <button class="mode-btn" type="button" data-mode="light" aria-pressed="false"><span
+                        data-icon="sun"></span>Light</button>
+                <button class="mode-btn" type="button" data-mode="dark" aria-pressed="false"><span
+                        data-icon="moon"></span>Dark</button>
+                <button class="mode-btn mode-btn-wide" type="button" data-mode="time" aria-pressed="false"><span
+                        data-icon="clock"></span>Time-based</button>
+            </div>
+            <p class="mode-note" id="modeNote" hidden></p>
+            <p class="modal-section-label">Brand colour</p>
+            <div class="swatch-grid" id="swatchGrid"></div>
+        </div>
+    </div>
+
+    <!-- A yes or no question, such as giving up -->
+    <div class="modal-backdrop hidden" id="confirmModal">
+        <div class="modal glass" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle"
+            aria-describedby="confirmText">
+            <h2 id="confirmTitle"></h2>
+            <p id="confirmText"></p>
+            <div class="button-row">
+                <button class="button quiet" type="button" data-close-modal>Cancel</button>
+                <button id="confirmYesButton" class="button primary" type="button"></button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/js/app.js"></script>
+    <script type="module" src="/js/glass.js"></script>
     <script>
         if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.register('/sw.js');
+            navigator.serviceWorker.register('/sw.js');
         }
     </script>
-    
 </body>
 
 </html>

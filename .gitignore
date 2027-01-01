@@ -1,0 +1,10 @@
+# Secrets. The example file holds no real values and is kept.
+.env
+.env.*
+!.env.example
+
+node_modules/
+.vercel/
+
+.DS_Store
+Thumbs.db
